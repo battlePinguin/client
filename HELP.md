@@ -1,7 +1,7 @@
 # Read Me First
 The following was discovered as part of building this project:
 
-* The original package name 'globus-lab-bank.clien-service' is invalid and this project uses 'globus_lab_bank.clien_service' instead.
+* The original package name 'globus-lab-bank.clien-service' is invalid and this project uses 'globus_lab_bank.client_service' instead.
 
 # Getting Started
 

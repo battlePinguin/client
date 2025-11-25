@@ -1,13 +1,12 @@
-package globus_lab_bank.clien_service;
+package globus_lab_bank.client_service;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
 @SpringBootTest
-class ClienServiceApplicationTests {
+class ClientServiceApplicationTests {
 
 	@Test
 	void contextLoads() {
 	}
-
 }
