@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.17.xsd">
+
+    <changeSet id="1-create-extension-pgcrypto-address" author="stanislav.ananchenko">
+        <sql>
+            CREATE EXTENSION IF NOT EXISTS pgcrypto;
+        </sql>
+    </changeSet>
+
+    <changeSet id="2-create-address-table" author="stanislav.ananchenko">
+        <createTable tableName="address">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+
+            <column name="client_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="postal_code" type="varchar(10)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="region" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="city" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="street" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="house" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="housing" type="varchar(10)"/>
+
+            <column name="building" type="varchar(10)"/>
+
+            <column name="flat" type="varchar(10)"/>
+
+            <column name="create_date_time"
+                    type="timestamp with time zone"
+                    defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="update_date_time"
+                    type="timestamp with time zone"
+                    defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="address_type" type="varchar(8)">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="is_active" type="boolean" defaultValueBoolean="true">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- FK на client.id -->
+        <addForeignKeyConstraint
+                baseTableName="address"
+                baseColumnNames="client_id"
+                constraintName="fk_address_client"
+                referencedTableName="client"
+                referencedColumnNames="id"/>
+    </changeSet>
+
+</databaseChangeLog>

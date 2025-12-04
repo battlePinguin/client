@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.17.xsd">
+
+    <changeSet id="1-create-extension-pgcrypto-contact" author="stanislav.anancenko">
+        <sql>
+            CREATE EXTENSION IF NOT EXISTS pgcrypto;
+        </sql>
+    </changeSet>
+
+    <changeSet id="2-create-contact-table" author="stanislav.anancenko">
+        <createTable tableName="contact">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+
+            <column name="client_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="email" type="varchar(200)"/>
+
+            <column name="phone" type="varchar(30)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+
+            <column name="is_push" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="is_email" type="boolean" defaultValueBoolean="false">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="create_date_time"
+                    type="timestamp with time zone"
+                    defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+
+            <column name="update_date_time"
+                    type="timestamp with time zone"
+                    defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <!-- внешний ключ на client.id -->
+        <addForeignKeyConstraint
+                baseTableName="contact"
+                baseColumnNames="client_id"
+                constraintName="fk_contact_client"
+                referencedTableName="client"
+                referencedColumnNames="id"/>
+    </changeSet>
+
+</databaseChangeLog>

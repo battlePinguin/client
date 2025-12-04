@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: client-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/client_service_db
+    username: postgres
+    password: NewPass123!
+
+  liquibase:
+    change-log: classpath:/db/changelog/master.xml
