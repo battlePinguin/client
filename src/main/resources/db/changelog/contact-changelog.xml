@@ -5,13 +5,14 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
          http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.17.xsd">
 
-    <changeSet id="1-create-extension-pgcrypto-contact" author="stanislav.anancenko">
-        <sql>
-            CREATE EXTENSION IF NOT EXISTS pgcrypto;
-        </sql>
-    </changeSet>
+    <changeSet id="contact-table" author="stanislav.ananchenko">
 
-    <changeSet id="2-create-contact-table" author="stanislav.anancenko">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="contact"/>
+            </not>
+        </preConditions>
+
         <createTable tableName="contact">
             <column name="id" type="uuid">
                 <constraints primaryKey="true" nullable="false"/>
@@ -48,7 +49,6 @@
             </column>
         </createTable>
 
-        <!-- внешний ключ на client.id -->
         <addForeignKeyConstraint
                 baseTableName="contact"
                 baseColumnNames="client_id"

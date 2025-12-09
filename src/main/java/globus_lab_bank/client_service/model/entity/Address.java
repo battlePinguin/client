@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -47,35 +49,18 @@ public class Address {
     @Column(name = "flat", length = 10)
     private String flat;
 
-    @Column(name = "create_date_time", nullable = false)
+    @CreationTimestamp
+    @Column(name = "create_date_time", nullable = false, updatable = false)
     private LocalDateTime createDateTime;
 
+    @UpdateTimestamp
     @Column(name = "update_date_time", nullable = false)
     private LocalDateTime updateDateTime;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "address_type", nullable = false, length = 10)
+    @Column(name = "address_type", nullable = false)
     private AddressType addressType;
 
     @Column(name = "is_active", nullable = false)
     private Boolean isActive;
-
-    @PrePersist
-    public void prePersist() {
-        LocalDateTime now = LocalDateTime.now();
-        this.createDateTime = now;
-        this.updateDateTime = now;
-
-        if (this.isActive == null) {
-            this.isActive = true;
-        }
-        if (this.addressType == null) {
-            this.addressType = AddressType.REGISTRATION;
-        }
-    }
-
-    @PreUpdate
-    public void preUpdate() {
-        this.updateDateTime = LocalDateTime.now();
-    }
 }

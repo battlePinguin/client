@@ -1,42 +1,48 @@
 package globus_lab_bank.client_service.model.entity;
 
+import globus_lab_bank.client_service.repository.ClientRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
+@SpringBootTest
+@Transactional
 public class ClientTest {
 
-    @Test
-    void prePersist_setsCreateAndUpdateDataTime() {
-        Client client = new Client();
-
-        assertThat(client.getCreateDateTime()).isNull();
-        assertThat(client.getUpdateDateTime()).isNull();
-
-        client.prePersist();
-
-        assertThat(client.getCreateDateTime()).isNotNull();
-        assertThat(client.getUpdateDateTime()).isNotNull();
-
-        assertThat(client.getCreateDateTime()).isEqualTo(client.getUpdateDateTime());
-    }
+    @Autowired
+    private ClientRepository clientRepository;
 
     @Test
-    void preUpdate_updatesOnlyUpdateDateTime() throws InterruptedException {
+    void creationTimestamp_and_updateTimestamp() {
         Client client = new Client();
+        client.setFirstName("Иван");
+        client.setLastName("Иванов");
+        client.setInn("234129836712");
+        client.setSnils("92734651231234");
 
-        client.prePersist();
-        LocalDateTime created = client.getCreateDateTime();
-        LocalDateTime firstUpdated = client.getUpdateDateTime();
+        Client saved = clientRepository.saveAndFlush(client);
+        UUID id = saved.getId();
 
-        Thread.sleep(5);
+        Client fromDb = clientRepository.findById(id).orElseThrow();
 
-        client.preUpdate();
+        assertThat(fromDb.getCreateDateTime()).isNotNull();
+        assertThat(fromDb.getUpdateDateTime()).isNotNull();
 
-        assertThat(client.getCreateDateTime()).isEqualTo(created);
+        LocalDateTime createdAt = fromDb.getCreateDateTime();
+        LocalDateTime updatedAt = fromDb.getUpdateDateTime();
 
-        assertThat(client.getUpdateDateTime()).isAfter(firstUpdated);
+        fromDb.setFirstName("Изменено");
+        clientRepository.saveAndFlush(fromDb);
+
+        Client updatedFrom = clientRepository.findById(id).orElseThrow();
+
+        assertThat(updatedFrom.getUpdateDateTime()).isAfter(updatedAt);
+        assertThat(updatedFrom.getCreateDateTime()).isEqualTo(createdAt);
     }
 }

@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -35,28 +37,11 @@ public class Contact {
     @Column(name = "is_email", nullable = false)
     private Boolean isEmail;
 
-    @Column(name = "create_date_time", nullable = false)
+    @CreationTimestamp
+    @Column(name = "create_date_time", nullable = false, updatable = false)
     private LocalDateTime createDateTime;
 
+    @UpdateTimestamp
     @Column(name = "update_date_time", nullable = false)
     private LocalDateTime updateDateTime;
-
-    @PrePersist
-    public void prePersist() {
-        LocalDateTime now = LocalDateTime.now();
-        this.createDateTime = now;
-        this.updateDateTime = now;
-
-        if (this.isPush == null) {
-            this.isPush = false;
-        }
-        if (this.isEmail == null) {
-            this.isEmail = false;
-        }
-    }
-
-    @PreUpdate
-    public void preUpdate() {
-        this.updateDateTime = LocalDateTime.now();
-    }
 }

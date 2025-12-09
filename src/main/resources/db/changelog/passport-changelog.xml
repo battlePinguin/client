@@ -5,50 +5,68 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
         https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.17.xsd">
 
-    <!-- Включаем расширение pgcrypto для gen_random_uuid() -->
-    <changeSet id="create-pgcrypto-extension" author="stanislav.ananchenko">
-        <sql dbms="postgresql">
-            CREATE EXTENSION IF NOT EXISTS "pgcrypto";
-        </sql>
-    </changeSet>
-    <changeSet id="create-passport-table" author="stanislav.ananchenko">
+    <changeSet id="passport-table" author="stanislav.ananchenko">
+
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="passport"/>
+            </not>
+        </preConditions>
+
         <createTable tableName="passport">
             <column name="id" type="uuid" defaultValueComputed="gen_random_uuid()">
                 <constraints primaryKey="true" nullable="false" unique="true"/>
             </column>
+
             <column name="client_id" type="uuid">
                 <constraints nullable="false"/>
-                <!-- ДАЛЕЕ ИДЕТ ССЫЛКА НА ЕЩЕ НЕ СУЩЕСТВУЮЩУЮ ТАБЛИЦУ, НАДО БУДЕТ РАСКОММЕНТИРОВАТЬ ПОСЛЕ СОЗДАНИЯ clients-->
-                <!-- foreignKeyName="fk_passport_client" referencedTableName="clients" referencedColumnNames="id"/> -->
             </column>
 
             <column name="issued_by" type="varchar(200)">
                 <constraints nullable="false"/>
             </column>
+
             <column name="series" type="varchar(20)">
                 <constraints nullable="false"/>
             </column>
+
             <column name="number" type="varchar(20)">
                 <constraints nullable="false"/>
             </column>
+
             <column name="division_code" type="varchar(20)">
                 <constraints nullable="false"/>
             </column>
+
             <column name="date_of_birth" type="date">
                 <constraints nullable="false"/>
             </column>
+
             <column name="date_of_issue" type="date">
                 <constraints nullable="false"/>
             </column>
+
             <column name="create_date_time" type="timestamp with time zone"
                     defaultValueComputed="CURRENT_TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
+
             <column name="update_date_time" type="timestamp with time zone"
                     defaultValueComputed="CURRENT_TIMESTAMP">
                 <constraints nullable="false"/>
             </column>
+
             <column name="is_active" type="boolean" defaultValueBoolean="true">
                 <constraints nullable="false"/>
-            </column>        </createTable>    </changeSet>
+            </column>
+        </createTable>
+
+        <addForeignKeyConstraint
+                baseTableName="passport"
+                baseColumnNames="client_id"
+                constraintName="fk_passport_client"
+                referencedTableName="client"
+                referencedColumnNames="id"/>
+
+    </changeSet>
 </databaseChangeLog>
