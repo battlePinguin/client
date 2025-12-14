@@ -9,3 +9,15 @@ spring:
 
   liquibase:
     change-log: classpath:/db/changelog/master.xml
+
+  kafka:
+      bootstrap-servers: localhost:9092
+      producer:
+        key-serializer: org.apache.kafka.common.serialization.StringSerializer
+        value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+kafka:
+      topics:
+        client-info-v1: client.to-notification.client_info.v1
