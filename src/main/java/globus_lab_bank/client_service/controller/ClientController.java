@@ -10,17 +10,18 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@RequestMapping("/api")
 @RequiredArgsConstructor
 public class ClientController {
 
     private final ClientService clientService;
 
-    @GetMapping("/api/client/ping")
+    @GetMapping("/client/ping")
     public String ping() {
         return "client-service-ok";
     }
 
-    @PostMapping("/api/v1/clients")
+    @PostMapping("/v1/clients")
     public ResponseEntity<ClientResponse201Dto> createClient(
             @Valid @RequestBody ClientCreateRequestDto request
     ) {
