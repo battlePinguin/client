@@ -1,8 +1,13 @@
 package globus_lab_bank.client_service.service.impl;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import globus_lab_bank.client_service.dto.ClientCreateRequestDto;
 import globus_lab_bank.client_service.dto.ClientResponse201Dto;
 import globus_lab_bank.client_service.dto.ClientResponse409Dto;
+import globus_lab_bank.client_service.dto.kafka.ClientInfoAttributesDto;
+import globus_lab_bank.client_service.dto.kafka.ClientInfoEventDto;
+import globus_lab_bank.client_service.dto.kafka.ClientInfoHeadersDto;
 import globus_lab_bank.client_service.exception.PhoneConflictException;
 import globus_lab_bank.client_service.model.entity.*;
 import globus_lab_bank.client_service.repository.*;
@@ -10,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,6 +27,8 @@ public class ClientServiceTx {
     private final PassportRepository passportRepository;
     private final AddressRepository addressRepository;
     private final ContactRepository contactRepository;
+    private final OutboxEventRepository outboxEventRepository;
+    private final ObjectMapper objectMapper;
 
     @Transactional
     public ClientResponse201Dto doCreateOrGetClient(ClientCreateRequestDto request) {
@@ -47,7 +55,7 @@ public class ClientServiceTx {
                 throw new PhoneConflictException(conflictResponse);
             }
 
-            return handleExistingClient(client, request);
+            return handleExistingClient(client, passport, request);
         }
 
         Optional<Passport> passportOpt = passportRepository.findBySeriesAndNumber(
@@ -68,23 +76,33 @@ public class ClientServiceTx {
             Contact contact = createContactEntity(request, newClient.getId());
             contactRepository.save(contact);
 
+            outboxEventRepository.save(
+                    createOutboxEvent("new_client", request.getOperId(), newClient, newPassport, contact)
+            );
+
             return buildResponse201(newClient, request, "Клиент успешно создан");
         } else {
             Passport passport = passportOpt.get();
             Client client = clientRepository.findById(passport.getClientId()).orElseThrow();
-            return handleExistingClient(client, request);
+            return handleExistingClient(client, passport, request);
         }
     }
 
-    private ClientResponse201Dto handleExistingClient(Client client, ClientCreateRequestDto request) {
+    private ClientResponse201Dto handleExistingClient(Client client, Passport passport, ClientCreateRequestDto request) {
 
         Optional<Contact> contactOpt = contactRepository.findByClientId(client.getId());
+        boolean isNewContact = contactOpt.isEmpty();
 
         Contact contact = contactOpt.orElseGet(() -> createContactEntity(request, client.getId()));
 
-        contact.setPhone(request.getPhone());
+        boolean changed = isNewContact;
 
-        boolean changed = false;
+        String oldPhone = contact.getPhone();
+        String newPhone = request.getPhone();
+        contact.setPhone(newPhone);
+        if (newPhone != null && !newPhone.equals(oldPhone)) {
+            changed = true;
+        }
 
         String newEmail = request.getEmail();
         if (newEmail != null && !newEmail.equals(contact.getEmail())) {
@@ -108,7 +126,56 @@ public class ClientServiceTx {
             contactRepository.save(contact);
         }
 
+        outboxEventRepository.save(
+                createOutboxEvent("existing_client", request.getOperId(), client, passport, contact)
+        );
+
         return buildResponse201(client, request, "Найден клиент");
+    }
+
+    private OutboxEvent createOutboxEvent(
+            String headersEventType,
+            UUID operId,
+            Client client,
+            Passport passport,
+            Contact contact
+    ) {
+        String email = contact.getEmail();
+
+        boolean isEmail = email != null && Boolean.TRUE.equals(contact.getIsEmail());
+
+        ClientInfoEventDto dto = new ClientInfoEventDto(
+                new ClientInfoHeadersDto(headersEventType),
+                new ClientInfoAttributesDto(
+                        operId,
+                        client.getId(),
+                        client.getFirstName(),
+                        client.getLastName(),
+                        client.getMiddleName(),
+                        passport.getDateOfBirth(),
+                        email,
+                        contact.getPhone(),
+                        isEmail,
+                        Boolean.TRUE.equals(contact.getIsPush())
+                )
+        );
+
+        JsonNode payload = objectMapper.valueToTree(dto);
+
+        LocalDateTime now = LocalDateTime.now();
+
+        OutboxEvent outbox = new OutboxEvent();
+        outbox.setEventType("client_info_v1");
+        outbox.setAggregateId(client.getId());
+        outbox.setPayload(payload);
+        outbox.setStatus(OutboxStatus.NEW);
+        outbox.setAttempts(0);
+        outbox.setNextAttemptAt(now);
+        outbox.setCreatedAt(now);
+        outbox.setUpdatedAt(now);
+        outbox.setLastError(null);
+
+        return outbox;
     }
 
     private Client createClientEntity(ClientCreateRequestDto request) {
