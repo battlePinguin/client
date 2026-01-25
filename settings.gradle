@@ -1,1 +1,3 @@
 rootProject.name = 'client-service'
+
+includeBuild('mdc-trace-starter')

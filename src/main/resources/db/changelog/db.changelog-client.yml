@@ -1,0 +1,24 @@
+databaseChangeLog:
+  - property:
+      name: database.defaultSchemaName
+      value: ${database.defaultSchemaName}
+  - changeSet:
+      id: set-default-schema
+      author: system
+      changes:
+        - sql:
+            sql: SET search_path TO ${database.defaultSchemaName}
+  - include:
+      file: db/changelog/client/20-01-2026-create-extension.sql
+  - include:
+      file: db/changelog/client/20-01-2026-create-client-table.sql
+  - include:
+      file: db/changelog/client/20-01-2026-create-passport-table.sql
+  - include:
+      file: db/changelog/client/20-01-2026-create-address-table.sql
+  - include:
+      file: db/changelog/client/20-01-2026-create-contact-table.sql
+  - include:
+      file: db/changelog/client/20-01-2026-fix-address-type.sql
+  - include:
+      file: db/changelog/client/20-01-2026-create-outbox-table.sql

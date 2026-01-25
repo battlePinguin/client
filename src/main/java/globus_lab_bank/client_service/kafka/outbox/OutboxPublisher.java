@@ -6,6 +6,7 @@ import globus_lab_bank.client_service.model.entity.OutboxEvent;
 import globus_lab_bank.client_service.model.entity.OutboxStatus;
 import globus_lab_bank.client_service.repository.OutboxEventRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -19,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OutboxPublisher {
 
     private final OutboxEventRepository outboxEventRepository;
@@ -38,14 +40,24 @@ public class OutboxPublisher {
 
     @Scheduled(fixedDelayString = "${outbox.publisher.fixed-delay-ms:1000}")
     public void tick() {
+        log.debug("Starting outbox publisher tick");
         List<OutboxEvent> batch = lockAndMarkProcessing(BATCH_SIZE);
+        log.debug("Locked {} events for processing", batch.size());
+
         for (OutboxEvent event : batch) {
             try {
+                log.debug("Processing outbox event: id={}, type={}", event.getId(), event.getEventType());
                 sendSync(event);
                 markSent(event.getId());
+                log.info("Successfully sent outbox event: id={}, type={}", event.getId(), event.getEventType());
             } catch (Exception e) {
+                log.error("Failed to send outbox event: id={}, type={}", event.getId(), event.getEventType(), e);
                 markFailure(event.getId(), e);
             }
+        }
+
+        if (!batch.isEmpty()) {
+            log.debug("Completed processing {} outbox events", batch.size());
         }
     }
 
@@ -70,27 +82,34 @@ public class OutboxPublisher {
     }
 
     private void sendSync(OutboxEvent event) throws Exception {
+        log.debug("Sending outbox event to Kafka topic: {}", topic);
         String payload;
         try {
             payload = objectMapper.writeValueAsString(event.getPayload());
+            log.debug("Serialized payload for event {}: {}", event.getId(), payload);
         } catch (JsonProcessingException e) {
+            log.error("Failed to serialize payload for event {}", event.getId(), e);
             throw new IllegalStateException("Cannot serialize outbox payload to JSON string", e);
         }
 
         kafkaTemplate.send(topic, payload).get(5, TimeUnit.SECONDS);
+        log.debug("Successfully sent message to Kafka topic: {}", topic);
     }
 
     @Transactional
     public void markSent(UUID id) {
+        log.debug("Marking outbox event as sent: {}", id);
         OutboxEvent event = outboxEventRepository.findById(id).orElseThrow();
         event.setStatus(OutboxStatus.SENT);
         event.setUpdatedAt(LocalDateTime.now());
         event.setLastError(null);
         outboxEventRepository.save(event);
+        log.debug("Successfully marked outbox event as sent: {}", id);
     }
 
     @Transactional
     public void markFailure(UUID id, Exception e) {
+        log.debug("Marking outbox event as failed: {}", id);
         OutboxEvent event = outboxEventRepository.findById(id).orElseThrow();
 
         int attempts = event.getAttempts() + 1;
@@ -104,10 +123,12 @@ public class OutboxPublisher {
 
         if (attempts >= MAX_ATTEMPTS) {
             event.setStatus(OutboxStatus.FAILED);
+            log.warn("Outbox event failed permanently after {} attempts: {}", attempts, id);
         } else {
             event.setStatus(OutboxStatus.RETRY);
             long backoff = Math.min(MAX_BACKOFF_SECONDS, BASE_BACKOFF_SECONDS * (1L << Math.min(attempts, 10)));
             event.setNextAttemptAt(now.plusSeconds(backoff));
+            log.info("Outbox event scheduled for retry in {} seconds (attempt {}): {}", backoff, attempts, id);
         }
 
         outboxEventRepository.save(event);

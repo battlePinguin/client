@@ -1,17 +1,38 @@
+server:
+  port: 8081
+
 spring:
   application:
     name: client-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/client_service_db
-    username: postgres
-    password: NewPass123!
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/service_db}
+    username: ${SPRING_DATASOURCE_USERNAME:admin}
+    password: ${SPRING_DATASOURCE_PASSWORD:admin}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: ${DB_SCHEMA:client_service}
 
   liquibase:
-    change-log: classpath:/db/changelog/master.xml
+    enabled: true
+    change-log: classpath:/db/changelog/db.changelog-client.yml
+    default-schema: ${DB_SCHEMA:client_service}
+    parameters:
+      database.defaultSchemaName: ${DB_SCHEMA:client_service}
 
   kafka:
-      bootstrap-servers: localhost:9092
+      bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
       producer:
         key-serializer: org.apache.kafka.common.serialization.StringSerializer
         value-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -21,3 +42,44 @@ spring:
 kafka:
       topics:
         client-info-v1: client.to-notification.client_info.v1
+
+mdc:
+  trace:
+    mdc-key: operId
+    json-field-name: operId
+    enable-temp-id: true
+    temp-id-prefix: temp-
+    temp-id-length: 8
+
+management:
+  server:
+    port: 8099
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  config: classpath:logback-spring.xml
+  level:
+    globus_lab_bank.client_service: INFO
+    org.springframework.web: INFO
+    org.springframework.kafka: INFO
+    org.apache.kafka: WARN
+    org.hibernate.SQL: WARN
+    org.hibernate.type.descriptor.sql.BasicBinder: WARN
+    org.springframework.scheduling: ERROR
+    ru.globus.mdc: INFO

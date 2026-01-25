@@ -1,0 +1,9 @@
+mdc:
+  trace:
+    mdc-key: operId
+    request-attribute-key: operId
+    json-field-name: operId
+    enable-temp-id: true
+    temp-id-prefix: temp-
+    temp-id-length: 8
+
