@@ -5,9 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import globus_lab_bank.client_service.dto.ClientCreateRequestDto;
 import globus_lab_bank.client_service.dto.ClientResponse201Dto;
 import globus_lab_bank.client_service.dto.ClientResponse409Dto;
-import globus_lab_bank.client_service.dto.kafka.ClientInfoAttributesDto;
 import globus_lab_bank.client_service.dto.kafka.ClientInfoEventDto;
-import globus_lab_bank.client_service.dto.kafka.ClientInfoHeadersDto;
 import globus_lab_bank.client_service.exception.PhoneConflictException;
 import globus_lab_bank.client_service.model.entity.*;
 import globus_lab_bank.client_service.repository.*;
@@ -145,19 +143,16 @@ public class ClientServiceTx {
         boolean isEmail = email != null && Boolean.TRUE.equals(contact.getIsEmail());
 
         ClientInfoEventDto dto = new ClientInfoEventDto(
-                new ClientInfoHeadersDto(headersEventType),
-                new ClientInfoAttributesDto(
-                        operId,
-                        client.getId(),
-                        client.getFirstName(),
-                        client.getLastName(),
-                        client.getMiddleName(),
-                        passport.getDateOfBirth(),
-                        email,
-                        contact.getPhone(),
-                        isEmail,
-                        Boolean.TRUE.equals(contact.getIsPush())
-                )
+                operId,
+                client.getId(),
+                client.getFirstName(),
+                client.getLastName(),
+                client.getMiddleName(),
+                passport.getDateOfBirth(),
+                email,
+                contact.getPhone(),
+                isEmail,
+                Boolean.TRUE.equals(contact.getIsPush())
         );
 
         JsonNode payload = objectMapper.valueToTree(dto);

@@ -2,13 +2,14 @@ package globus_lab_bank.client_service.kafka.outbox;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import globus_lab_bank.client_service.dto.kafka.ClientInfoEventDto;
+import globus_lab_bank.client_service.kafka.producer.ClientInfoKafkaProducer;
 import globus_lab_bank.client_service.model.entity.OutboxEvent;
 import globus_lab_bank.client_service.model.entity.OutboxStatus;
 import globus_lab_bank.client_service.repository.OutboxEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
@@ -24,8 +24,8 @@ import java.util.concurrent.TimeUnit;
 public class OutboxPublisher {
 
     private final OutboxEventRepository outboxEventRepository;
-    private final KafkaTemplate<String, String> kafkaTemplate;
     private final ObjectMapper objectMapper;
+    private final ClientInfoKafkaProducer clientInfoKafkaProducer;
 
     @Value("${kafka.topics.client-info-v1}")
     private String topic;
@@ -81,19 +81,15 @@ public class OutboxPublisher {
         return batch;
     }
 
-    private void sendSync(OutboxEvent event) throws Exception {
+    private void sendSync(OutboxEvent event) {
         log.debug("Sending outbox event to Kafka topic: {}", topic);
-        String payload;
         try {
-            payload = objectMapper.writeValueAsString(event.getPayload());
-            log.debug("Serialized payload for event {}: {}", event.getId(), payload);
+            ClientInfoEventDto dto = objectMapper.treeToValue(event.getPayload(), ClientInfoEventDto.class);
+            clientInfoKafkaProducer.send(dto, event.getEventType());
         } catch (JsonProcessingException e) {
-            log.error("Failed to serialize payload for event {}", event.getId(), e);
-            throw new IllegalStateException("Cannot serialize outbox payload to JSON string", e);
+            log.error("Failed to deserialize payload for event {}", event.getId(), e);
+            throw new IllegalStateException("Cannot deserialize outbox payload to ClientInfoEventDto", e);
         }
-
-        kafkaTemplate.send(topic, payload).get(5, TimeUnit.SECONDS);
-        log.debug("Successfully sent message to Kafka topic: {}", topic);
     }
 
     @Transactional
