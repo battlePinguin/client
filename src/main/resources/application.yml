@@ -8,9 +8,9 @@ spring:
     active: ${SPRING_PROFILES_ACTIVE:local}
 
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5433/service_db}
-    username: ${SPRING_DATASOURCE_USERNAME:admin}
-    password: ${SPRING_DATASOURCE_PASSWORD:admin}
+    url: ${POSTGRES_URL:jdbc:postgresql://localhost:5433/service_db}
+    username: ${POSTGRES_USERNAME:admin}
+    password: ${POSTGRES_PASSWORD:admin}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -22,14 +22,14 @@ spring:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
-        default_schema: ${DB_SCHEMA:client_service}
+        default_schema: ${POSTGRES_DB:client_service}
 
   liquibase:
     enabled: true
     change-log: classpath:/db/changelog/db.changelog-client.yml
-    default-schema: ${DB_SCHEMA:client_service}
+    default-schema: ${POSTGRES_DB:client_service}
     parameters:
-      database.defaultSchemaName: ${DB_SCHEMA:client_service}
+      database.defaultSchemaName: ${POSTGRES_DB:client_service}
 
   kafka:
       bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
