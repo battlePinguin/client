@@ -1,15 +1,15 @@
 services:
-  user-service:
+  client-service:
     build:
       context: .
-    container_name: user-service
+    container_name: client-service
     environment:
       - KAFKA_BOOTSTRAP_SERVERS=${KAFKA_BOOTSTRAP_SERVERS}
       - MONGODB_HOST=${MONGODB_HOST}
       - MONGODB_PORT=${MONGODB_PORT}
       - MONGODB_DATABASE=${MONGODB_DATABASE}
       - MONGODB_USERNAME=${MONGODB_USERNAME}
-      - MONGODB_PASSWORD={MONGODB_PASSWORD}
+      - MONGODB_PASSWORD=${MONGODB_PASSWORD}
       - POSTGRES_URL=${POSTGRES_URL}
       - POSTGRES_DB=${POSTGRES_DB}
       - POSTGRES_USERNAME=${POSTGRES_USERNAME}
@@ -17,4 +17,11 @@ services:
       - LOGSTASH_HOST=${LOGSTASH_HOST}
       - LOGSTASH_PORT=${LOGSTASH_PORT}
     ports:
-      - "8086:8086"
+      - "8087:8087"
+    restart: unless-stopped
+    networks:
+      - microservice-network
+
+networks:
+  microservice-network:
+    external: true
