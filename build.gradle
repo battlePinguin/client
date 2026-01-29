@@ -2,6 +2,8 @@ plugins {
 	id 'java'
 	id 'org.springframework.boot' version '3.5.8'
 	id 'io.spring.dependency-management' version '1.1.7'
+	id 'jacoco'
+	id 'maven-publish'
 }
 
 group = 'globus-lab-bank'
@@ -48,4 +50,46 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	finalizedBy tasks.named('jacocoTestReport')
+}
+
+jacoco {
+	toolVersion = '0.8.11'
+}
+
+tasks.named('jacocoTestReport') {
+	dependsOn tasks.named('test')
+	reports {
+		xml.required = true
+		html.required = true
+	}
+}
+
+publishing {
+	publications {
+		mavenJava(MavenPublication) {
+			from components.java
+
+			groupId = project.group
+			artifactId = project.name
+			version = project.version
+		}
+	}
+
+	repositories {
+		maven {
+			def isSnapshot = version.endsWith('SNAPSHOT')
+
+			def snapshotUrl = System.getenv("CI_NEXUS_URL_SNAPSHOT") ?: "https://nexus-labs.globus-ltd.com/repository/maven-snapshots/"
+			def releaseUrl = System.getenv("CI_NEXUS_URL") ?: "https://nexus-labs.globus-ltd.com/repository/maven-releases/"
+
+			url = isSnapshot ? snapshotUrl : releaseUrl
+
+			allowInsecureProtocol = true
+			credentials {
+				username = System.getenv("CI_NEXUS_USER")
+				password = System.getenv("CI_NEXUS_PASSWORD")
+			}
+		}
+	}
 }
